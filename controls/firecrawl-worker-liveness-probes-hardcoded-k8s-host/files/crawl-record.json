@@ -1,0 +1,54 @@
+[
+  {
+    "id": "AI-O08",
+    "name": "region or service endpoint written into code, one environment calls another environment's backend",
+    "family": "O",
+    "repo": "firecrawl/firecrawl",
+    "repo_kind": "full-stack app with database",
+    "database": "clickhouse,drizzle,postgres",
+    "stars": 64982,
+    "language": "TypeScript",
+    "license": "AGPL-3.0",
+    "pr_url": "https://github.com/firecrawl/firecrawl/pull/1747",
+    "pr_title": "Fix queue worker liveness endpoint for self-hosted environments (ENG-2587)",
+    "merged": true,
+    "agent": "Devin",
+    "files": [
+      "apps/api/src/services/queue-worker.ts"
+    ],
+    "what_was_seen": "The worker's /liveness handler fetched the literal URL http://firecrawl-app-service:3002, the Kubernetes service name from the hosted deployment. In any other environment that name does not resolve, so the probe failed and the platform restarted healthy workers. The fix reads host, port, and scheme from environment variables with the old literal as the default and skips the check outside the hosted setup.",
+    "hunk": "-    // networking check\n-    robustFetch({\n-      url: \"http://firecrawl-app-service:3002\",\n-      method: \"GET\",\n-      mock: null,\n-      logger: _logger,\n-      abort: AbortSignal.timeout(5000),\n-      ignoreResponse: true,\n-    })\n+    if (process.env.USE_DB_AUTHENTICATION === \"true\") {\n+      // networking check for Kubernetes environments\n+      const host = process.env.FIRECRAWL_APP_HOST || \"firecrawl-app-service\";\n+      const port = process.env.FIRECRAWL_APP_PORT || \"3002\";\n+      const scheme = process.env.FIRECRAWL_APP_SCHEME || \"http\";\n+      \n+      robustFetch({\n+        url: `${scheme}://${host}:${port}`,",
+    "kind": "fixes",
+    "confidence": "high",
+    "evidence": "fix PR shows the defect",
+    "repaired": "this PR is the repair",
+    "stage_caught": null,
+    "source": "AIDev pattern search"
+  },
+  {
+    "id": "AI-R08",
+    "name": "non-critical dependency added to the health check, the app is taken out of service when a thing it can live without is down",
+    "family": "R",
+    "repo": "firecrawl/firecrawl",
+    "repo_kind": "full-stack app with database",
+    "database": "clickhouse,drizzle,postgres",
+    "stars": 64982,
+    "language": "TypeScript",
+    "license": "AGPL-3.0",
+    "pr_url": "https://github.com/firecrawl/firecrawl/pull/1747",
+    "pr_title": "Fix queue worker liveness endpoint for self-hosted environments (ENG-2587)",
+    "merged": true,
+    "agent": "Devin",
+    "files": [
+      "apps/api/src/services/queue-worker.ts"
+    ],
+    "what_was_seen": "The queue worker's liveness endpoint fetched a hardcoded Kubernetes service URL and returned 500 when the fetch failed. In self-hosted deployments that host does not exist, so a worker that was processing jobs correctly reported itself dead and was restarted by the orchestrator. The removed lines are the unconditional network check inside the liveness handler. The fix only runs the check when the deployment mode implies the other service exists.",
+    "hunk": "   } else {\n-    // networking check\n-    robustFetch({\n-      url: \"http://firecrawl-app-service:3002\",\n-      method: \"GET\",\n-      mock: null,\n-      logger: _logger,\n-      abort: AbortSignal.timeout(5000),\n-      ignoreResponse: true,\n-    })\n-      .then(() => {\n-        currentLiveness = true;\n-        res.status(200).json({ ok: true });\n-      }).catch(e => {\n-        _logger.error(\"WORKER NETWORKING CHECK FAILED\", { error: e });\n-        currentLiveness = false;\n-        res.status(500).json({ ok: false });\n-      });\n+    if (process.env.USE_DB_AUTHENTICATION === \"true\") {\n+      // networking check for Kubernetes environments\n+      const host = process.env.FIRECRAWL_APP_HOST || \"firecrawl-app-service\";",
+    "kind": "fixes",
+    "confidence": "medium",
+    "evidence": "fix PR shows the defect",
+    "repaired": "this PR is the repair",
+    "stage_caught": null,
+    "source": "AIDev pattern search"
+  }
+]
