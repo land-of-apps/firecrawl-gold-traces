@@ -1,6 +1,24 @@
 # Firecrawl: the queue worker's liveness probe fetches a host that only exists in the hosted cluster
 
-    upstream       firecrawl/firecrawl
+<!-- cover:start -->
+## At a glance
+
+Firecrawl is a web scraping API with a separate queue-worker process. The worker's liveness check fetched a hard-coded host name, `http://firecrawl-app-service:3002`, that exists only inside Firecrawl's own hosted Kubernetes cluster. Anywhere else (a self-hosted install, docker-compose) the check always failed, so the orchestrator kept restarting healthy workers. PR 1747 removes the hard-coded network check. **Resiliency, web requests, configuration.** Control case (fixed upstream); captured, not reproduced.
+
+![What goes wrong](diagrams/issue-flow.svg)
+
+## Recordings
+
+This case was captured from the upstream fix and has not been reproduced or recorded with AppMap yet. The issue graph is drawn from the code at the commit before the fix.
+
+## Where to look
+
+The defect and the fix are quoted from the code in the sections below; the fix itself is in [`files/fix.diff`](files/fix.diff).
+
+---
+<!-- cover:end -->
+
+upstream       firecrawl/firecrawl
     what it is     Web scraping and crawling API. `apps/api` runs both the HTTP API and a
                    separate queue-worker process that consumes BullMQ jobs from Redis; the
                    worker exposes `GET /liveness` for the orchestrator

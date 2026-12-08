@@ -1,0 +1,41 @@
+{
+ "summary": "Firecrawl is a web scraping API with a separate queue-worker process. The worker's liveness check fetched a hard-coded host name, `http://firecrawl-app-service:3002`, that exists only inside Firecrawl's own hosted Kubernetes cluster. Anywhere else (a self-hosted install, docker-compose) the check always failed, so the orchestrator kept restarting healthy workers. PR 1747 removes the hard-coded network check. **Resiliency, web requests, configuration.** Control case (fixed upstream); captured, not reproduced.",
+ "flow": {
+  "title": "What goes wrong before the fix",
+  "steps": [
+   {
+    "title": "Someone self-hosts Firecrawl",
+    "sub": "docker-compose or their own cluster"
+   },
+   {
+    "title": "The orchestrator probes the worker's /liveness",
+    "sub": ""
+   },
+   {
+    "title": "The probe fetches firecrawl-app-service:3002",
+    "sub": "A host that exists only in Firecrawl's hosted cluster",
+    "tone": "bad"
+   },
+   {
+    "title": "The fetch fails: 500",
+    "sub": "The healthy worker is marked dead",
+    "tone": "bad"
+   }
+  ],
+  "looks": {
+   "title": "What the worker is doing",
+   "value": "Processing jobs",
+   "sub": "The worker is healthy",
+   "tone": "good"
+  },
+  "actual": {
+   "title": "Actual outcome",
+   "value": "Marked dead",
+   "sub": "Restarted again and again",
+   "tone": "bad"
+  },
+  "caption": "From the code at BASE dcbed186a9 (queue-worker.ts /liveness) and the fix 72b9074ecd (PR 1747)."
+ },
+ "diagrams": [],
+ "noRecording": "This case was captured from the upstream fix and has not been reproduced or recorded with AppMap yet. The issue graph is drawn from the code at the commit before the fix."
+}

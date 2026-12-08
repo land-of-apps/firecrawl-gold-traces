@@ -1,0 +1,36 @@
+{
+ "title": "What goes wrong before the fix",
+ "steps": [
+  {
+   "title": "Someone self-hosts Firecrawl",
+   "sub": "docker-compose or their own cluster"
+  },
+  {
+   "title": "The orchestrator probes the worker's /liveness",
+   "sub": ""
+  },
+  {
+   "title": "The probe fetches firecrawl-app-service:3002",
+   "sub": "A host that exists only in Firecrawl's hosted cluster",
+   "tone": "bad"
+  },
+  {
+   "title": "The fetch fails: 500",
+   "sub": "The healthy worker is marked dead",
+   "tone": "bad"
+  }
+ ],
+ "looks": {
+  "title": "What the worker is doing",
+  "value": "Processing jobs",
+  "sub": "The worker is healthy",
+  "tone": "good"
+ },
+ "actual": {
+  "title": "Actual outcome",
+  "value": "Marked dead",
+  "sub": "Restarted again and again",
+  "tone": "bad"
+ },
+ "caption": "From the code at BASE dcbed186a9 (queue-worker.ts /liveness) and the fix 72b9074ecd (PR 1747)."
+}
